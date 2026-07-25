@@ -1,0 +1,50 @@
+= Proyecto Base de Datos - Instituto DB
+:author: Alvaro Saez
+:icons: font
+
+Este repositorio contiene la documentación técnica y el diseño de la base de datos para la gestión del **Instituto DB** (profesores, alumnos, cursos y módulos).
+
+== 📂 Estructura del Proyecto
+
+[source,text]
+----
+proyecto/
+└── doc/
+    ├── build/             # Resultado compilado a HTML
+    │   └── html/
+    ├── config/            # Configuraciones globales
+    │   └── atributos.adoc
+    ├── recursos/          # Diagramas e imágenes
+    ├── index.adoc         # Documento principal
+    ├── README.adoc        # Este archivo de instrucciones
+    └── instituto-bd.sql   # Script SQL de la base de datos
+----
+
+== 🚀 Compilación de la Documentación
+
+Para compilar el archivo `index.adoc` a HTML utilizando Asciidoctor, ejecuta el siguiente comando desde la carpeta `doc/`:
+
+[source,bash]
+----
+asciidoctor -D build/html index.adoc
+----
+
+El archivo generado quedará disponible en `doc/build/html/index.html`.
+
+== 🗄️ Despliegue de la Base de Datos
+
+Para importar la base de datos y probar las consultas CRUD en MariaDB / MySQL[cite: 1]:
+
+[source,bash]
+----
+sudo mariadb -u root -p < instituto-bd.sql
+----
+
+Para ingresar de forma interactiva y probar el CRUD[cite: 1]:
+
+[source,sql]
+----
+USE instituto_db;
+----
+
+Contraseña de mariaDB: 1717

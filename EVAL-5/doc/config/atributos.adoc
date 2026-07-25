@@ -1,0 +1,23 @@
+// Definición de Autor y Documento
+:author: Alvaro Saez
+:cedula: 31.460.969
+:revdate: {docdate}
+:revnumber: 1.0.0
+
+// Configuración de Formato y Estilizado
+:doctype: article
+:encoding: utf-8
+:lang: es
+:toc: left
+:toc-title: Tabla de Contenidos
+:toclevels: 3
+:numbered:
+:icons: font
+:source-highlighter: rouge
+:rouge-style: github
+
+// Variables de Rutas de Recurso
+:imagesdir: recursos
+:experimental:
+:sectnums:
+:sectanchors:

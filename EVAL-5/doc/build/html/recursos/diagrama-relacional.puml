@@ -1,0 +1,60 @@
+@startuml
+skinparam linetype ortho
+skinparam class {
+    BackgroundColor White
+    ArrowColor #333333
+    BorderColor #555555
+}
+
+class Profesores {
+    + dni : VARCHAR(12) [PK]
+    --
+    nombre : VARCHAR(100)
+    direccion : VARCHAR(255)
+    telefono : VARCHAR(20)
+}
+
+class Modulos {
+    + codigo : VARCHAR(20) [PK]
+    --
+    nombre : VARCHAR(100)
+    dni_profesor : VARCHAR(12) [FK]
+}
+
+class Alumnos {
+    + num_expediente : VARCHAR(20) [PK]
+    --
+    nombre : VARCHAR(100)
+    apellidos : VARCHAR(100)
+    fecha_nacimiento : DATE
+    codigo_curso : VARCHAR(20) [FK]
+}
+
+class Cursos {
+    + codigo_curso : VARCHAR(20) [PK]
+    --
+    nombre_curso : VARCHAR(100)
+    num_expediente_delegado : VARCHAR(20) [FK]
+}
+
+class Alumno_Modulo <<Association>> {
+    + num_expediente : VARCHAR(20) [PK, FK]
+    + codigo_modulo : VARCHAR(20) [PK, FK]
+}
+
+' Relación 1:N entre Profesores y Módulos
+Profesores "1" -- "0..*" Modulos : "imparte >"
+
+' Relación M:N de matrícula descompuesta en tabla intermedia
+Alumnos "1" -- "0..*" Alumno_Modulo
+Modulos "1" -- "0..*" Alumno_Modulo
+
+' --- CORRECCIÓN DE RELACIONES EN PARALELO (CURSOS <-> ALUMNOS) ---
+
+' Pertenencia (Un Curso tiene de 1 a muchos Alumnos; un Alumno pertenece a 1 único Curso)
+Cursos "1" *-- "1..*" Alumnos : "alberga >"
+
+' Delegación (Un Curso tiene exactamente 1 Delegado; un Alumno puede ser delegado de 0 o 1 Curso)
+Cursos "0..1" --> "1" Alumnos : "tiene_como_delegado >"
+
+@enduml

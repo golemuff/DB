@@ -1,0 +1,211 @@
+== *Inicio* ==
+
+include::config/atributos.adoc[]
+
+= *Autor*
+
+* Alvaro Saez
+
+== *Problema*
+
+Se desea diseñar la base de datos de un Instituto para gestionar la información de sus profesores, alumnos, módulos y cursos. 
+
+Los profesores del Instituto, de los que se desea guardar el DNI, nombre, dirección y teléfono, imparten módulos. Cada módulo cuenta con un código y un nombre. Los profesores pueden impartir varios módulos, pero un módulo sólo puede ser impartido por un profesor.
+
+De cada alumno se desea guardar el número de expediente, nombre, apellidos y fecha de nacimiento. Cada alumno está matriculado en uno o varios módulos.
+
+Por último, cada curso tiene un grupo de alumnos, y uno de los alumnos de dicho grupo debe actuar como el delegado del grupo.
+
+== *Requerimientos*
+
+* *Entidades:*
+** Profesores (DNI, nombre, direccion, telefono)
+** Modulos (codigo, nombre)
+** Alumnos (num_expediente, nombre, apellidos, fecha_nacimiento)
+** Cursos (codigo_curso, nombre_curso)
+
+* *Requerimientos Funcionales:*
+** RF-1: El sistema debe permitir registrar y almacenar los datos personales de los profesores, alumnos y la información de los módulos y cursos.
+** RF-2: El sistema debe controlar que un módulo sea asignado a un único profesor, permitiendo que un profesor dicte múltiples módulos.
+** RF-3: El sistema debe permitir la inscripción de un alumno en uno o más módulos académicos.
+** RF-4: El sistema debe asociar a cada alumno con un curso/grupo específico.
+** RF-5: El sistema debe permitir la designación de un único alumno por grupo para que cumpla el rol de delegado.
+
+* *Requerimientos No Funcionales:*
+** RNF-1 (Integridad): El sistema debe garantizar que el número de expediente de los alumnos y el DNI de los profesores sean claves primarias únicas e irrepetibles.
+** RNF-2 (Consistencia): Si se elimina un alumno que es delegado, el sistema debe obligar a registrar un nuevo delegado para el grupo para evitar inconsistencias.
+** RNF-3 (Seguridad): El acceso a los datos de los alumnos y profesores debe estar restringido mediante roles de usuario.
+
+* *Relaciones:*
+
+** _Profesores_ <-> _Modulos:_
+un *profesor* puede impartir varios *módulos*, pero un *módulo* sólo puede ser impartido por un *profesor*. *(Relación 1:N)*
+
+** _Alumnos_ <-> _Modulos:_
+un *alumno* puede estar matriculado en uno o varios *módulos*, y un *módulo* puede tener inscritos a muchos *alumnos*. *(Relación M:N)*
+
+** _Alumnos_ <-> _Cursos (Pertenencia):_
+un *alumno* pertenece a un único *curso*, y un *curso* tiene un grupo de muchos *alumnos*. *(Relación 1:N)*
+
+** _Alumnos_ <-> _Cursos (Delegado):_
+un *alumno* puede ser delegado de un solo *curso*, y un *curso* tiene exactamente un *alumno* como delegado. *(Relación 1:1)*
+
+== *Diagramas*
+
+image::diagrama-relacional.png[Diagrama Relacional]
+
+== *Crear Base de Datos*
+
+[source,sql]
+----
+-- Creación de la base de datos para el Instituto
+CREATE DATABASE instituto_db;
+USE instituto_db;
+----
+
+== *Crear Tablas*
+
+[source,sql]
+----
+-- 1. Tabla de Profesores
+CREATE TABLE profesores (
+    dni VARCHAR(12) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    direccion VARCHAR(255),
+    telefono VARCHAR(20)
+);
+
+-- 2. Tabla de Cursos
+-- Se crea antes que ALUMNOS para permitir la clave foránea de pertenencia.
+-- El campo del delegado es inicialmente NULL para evitar bloqueos de clave foránea circular al insertar.
+CREATE TABLE cursos (
+    codigo_curso VARCHAR(20) PRIMARY KEY,
+    nombre_curso VARCHAR(100) NOT NULL,
+    num_expediente_delegado VARCHAR(20) NULL
+);
+
+-- 3. Tabla de Alumnos
+CREATE TABLE alumnos (
+    num_expediente VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    codigo_curso VARCHAR(20) NOT NULL,
+    FOREIGN KEY (codigo_curso) REFERENCES cursos(codigo_curso)
+);
+
+-- Agregar la restricción de clave foránea para el delegado en la tabla Cursos
+ALTER TABLE cursos 
+ADD CONSTRAINT fk_curso_delegado 
+FOREIGN KEY (num_expediente_delegado) REFERENCES alumnos(num_expediente);
+
+-- 4. Tabla de Módulos (Impartidos por un Profesor)
+CREATE TABLE modulos (
+    codigo VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    dni_profesor VARCHAR(12),
+    FOREIGN KEY (dni_profesor) REFERENCES profesores(dni) ON DELETE SET NULL
+);
+
+-- 5. Tabla Intermedia: Alumno_Modulo (Relación M:N de Matrícula)
+CREATE TABLE alumno_modulo (
+    num_expediente VARCHAR(20),
+    codigo_modulo VARCHAR(20),
+    PRIMARY KEY (num_expediente, codigo_modulo),
+    FOREIGN KEY (num_expediente) REFERENCES alumnos(num_expediente) ON DELETE CASCADE,
+    FOREIGN KEY (codigo_modulo) REFERENCES modulos(codigo) ON DELETE CASCADE
+);
+----
+
+== *Hacer Consultas*
+
+=== Consulta 1: Listar alumnos y los módulos en los que están matriculados
+[source,sql]
+----
+SELECT 
+    a.num_expediente, 
+    CONCAT(a.nombre, ' ', a.apellidos) AS nombre_completo, 
+    m.nombre AS modulo
+FROM alumnos a
+JOIN alumno_modulo am ON a.num_expediente = am.num_expediente
+JOIN modulos m ON am.codigo_modulo = m.codigo
+ORDER BY nombre_completo;
+----
+
+=== Consulta 2: Obtener los cursos con el nombre de su respectivo delegado
+[source,sql]
+----
+SELECT 
+    c.codigo_curso, 
+    c.nombre_curso, 
+    CONCAT(a.nombre, ' ', a.apellidos) AS nombre_delegado
+FROM cursos c
+LEFT JOIN alumnos a ON c.num_expediente_delegado = a.num_expediente;
+----
+
+=== Consulta 3: Mostrar los módulos que imparte cada profesor
+[source,sql]
+----
+SELECT 
+    p.nombre AS profesor, 
+    p.dni, 
+    m.nombre AS modulo_impartido
+FROM profesores p
+LEFT JOIN modulos m ON p.dni = m.dni_profesor;
+----
+
+== *Operaciones CRUD (Entidad Principal: Alumnos)*
+
+Para cumplir con la gestión de datos requerida, se toma la tabla *alumnos* como la entidad principal del sistema. A continuación se presentan las operaciones para gestionar su ciclo de vida.
+
+=== 1. Crear / Registrar Nuevo Alumno (Create)
+[source,sql]
+----
+INSERT INTO alumnos (num_expediente, nombre, apellidos, fecha_nacimiento, codigo_curso)
+VALUES ('EXP-2026-001', 'Carlos', 'Mendoza', '2005-08-14', 'CURSO-A1');
+----
+
+=== 2. Listar Todos los Alumnos (Read)
+[source,sql]
+----
+SELECT 
+    a.num_expediente,
+    a.nombre,
+    a.apellidos,
+    a.fecha_nacimiento,
+    c.nombre_curso
+FROM alumnos a
+INNER JOIN cursos c ON a.codigo_curso = c.codigo_curso;
+----
+
+=== 3. Buscar Alumno por Expediente o Nombre (Read)
+[source,sql]
+----
+SELECT 
+    a.num_expediente,
+    a.nombre,
+    a.apellidos,
+    a.fecha_nacimiento,
+    c.nombre_curso
+FROM alumnos a
+INNER JOIN cursos c ON a.codigo_curso = c.codigo_curso
+WHERE a.num_expediente = 'EXP-2026-001' 
+   OR a.nombre LIKE '%Carlos%';
+----
+
+=== 4. Editar / Actualizar Alumno (Update)
+[source,sql]
+----
+UPDATE alumnos 
+SET nombre = 'Carlos Eduardo',
+    apellidos = 'Mendoza Pérez',
+    codigo_curso = 'CURSO-B1'
+WHERE num_expediente = 'EXP-2026-001';
+----
+
+=== 5. Eliminar Alumno (Delete)
+[source,sql]
+----
+DELETE FROM alumnos 
+WHERE num_expediente = 'EXP-2026-001';
+----
